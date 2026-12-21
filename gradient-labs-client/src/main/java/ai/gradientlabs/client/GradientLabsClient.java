@@ -342,10 +342,10 @@ public class GradientLabsClient {
      * Batch-creates a set of memories scoped to a customer.
      * <p>
      * Each memory's {@code data} payload is stored verbatim as arbitrary JSON for
-     * the AI agent to search over on demand. The batch is created asynchronously:
-     * the call returns as soon as the job is accepted and yields no result. A
-     * {@link GradientLabsException} carrying HTTP 409 is thrown when a batch is
-     * already being created for the same customer.
+     * the AI agent to search over on demand. A batch that uses a reserved custom type or
+     * external ID is rejected with a 400. A {@link GradientLabsException} carrying HTTP 409
+     * is thrown when a memory's external ID already belongs to another customer. In both
+     * cases none of the batch's memories are stored.
      *
      * @param customerId the customer ID
      * @param request    the memories to create
@@ -364,9 +364,9 @@ public class GradientLabsClient {
      * <p>
      * Batch-creates a set of memories scoped to a customer, each with a category name and description.
      * <p>
-     * The batch is created asynchronously: the call returns as soon as the job is accepted. A
-     * {@link GradientLabsException} carrying HTTP 409 is thrown when a batch is already being
-     * created for the same customer.
+     * A batch that uses a reserved custom type or external ID is rejected with a 400. A
+     * {@link GradientLabsException} carrying HTTP 409 is thrown when a memory's external ID
+     * already belongs to another customer. In both cases none of the batch's memories are stored.
      *
      * @param customerId your identifier for the customer
      * @param request    the memories to create
@@ -380,7 +380,8 @@ public class GradientLabsClient {
     // ==================== Tool Operations ====================
 
     /**
-     * Lists all tools.
+     * Lists the company's webhook, HTTP, async and draft tools, followed by the MCP tools it has
+     * switched on. Interactive tools are omitted.
      *
      * @return list of tools
      * @throws GradientLabsException if the request fails
@@ -403,6 +404,9 @@ public class GradientLabsClient {
 
     /**
      * Retrieves a tool by ID.
+     * <p>
+     * MCP tools can be read when {@link #listTools()} lists them. Reading an interactive tool
+     * returns a 404.
      *
      * @param toolId the tool ID
      * @return the tool
@@ -428,7 +432,11 @@ public class GradientLabsClient {
     }
 
     /**
-     * Updates a tool.
+     * Updates a webhook, HTTP, async or draft tool.
+     * <p>
+     * Only a draft tool can change kind. Send at most one of the webhook, HTTP and async
+     * configurations. MCP and interactive tools, and tools kept in your repository, cannot be
+     * changed through the API.
      *
      * @param toolId  the tool ID
      * @param request the update parameters
@@ -442,6 +450,8 @@ public class GradientLabsClient {
 
     /**
      * Deletes a tool.
+     * <p>
+     * A tool kept in your repository, a tool a live procedure uses, and an MCP tool cannot be deleted.
      *
      * @param toolId the tool ID
      * @throws GradientLabsException if the request fails
@@ -825,7 +835,9 @@ public class GradientLabsClient {
     /**
      * Deletes a hand-off target.
      * <p>
-     * This will fail if the hand-off target is in use - either in a procedure or in an intent.
+     * Use the ID supplied when the target was created. Deleting an already deleted target succeeds.
+     * The request fails with a 400 if a procedure or an agent's hand-off rules still use the target,
+     * and with a 404 if no target has this ID.
      * <p>
      * <strong>Note:</strong> Requires a Management API key.
      *
@@ -834,39 +846,6 @@ public class GradientLabsClient {
      */
     public void deleteHandOffTarget(DeleteHandOffTargetRequest request) {
         httpClient.delete("/hand-off-targets", Map.of("id", request.getId()), Void.class);
-    }
-
-    /**
-     * Sets the default hand-off target for a channel.
-     * <p>
-     * Sets the default hand-off target that the AI agent will use when handing off
-     * the conversation, if there is no specific target for that intent or procedure.
-     * <p>
-     * <strong>Note:</strong> Requires a Management API key.
-     *
-     * @param request the default target parameters
-     * @throws GradientLabsException if the request fails
-     */
-    public void setDefaultHandOffTarget(SetDefaultHandOffTargetRequest request) {
-        httpClient.put("/hand-off-targets/default", request, Void.class);
-    }
-
-    /**
-     * Gets the current default hand-off target for the company.
-     * <p>
-     * Retrieves the default hand-off target that the AI agent will use when handing off
-     * the conversation, if there is no specific target for that intent or procedure.
-     * This can be retrieved by channel.
-     * <p>
-     * <strong>Note:</strong> Requires a Management API key.
-     *
-     * @param request the request parameters including channel
-     * @return the response containing the default hand-off target ID (empty if not set)
-     * @throws GradientLabsException if the request fails
-     */
-    public GetDefaultHandOffTargetResponse getDefaultHandOffTarget(GetDefaultHandOffTargetRequest request) {
-        return httpClient.get("/hand-off-targets/default", Map.of("channel", request.getChannel().getValue()),
-                GetDefaultHandOffTargetResponse.class);
     }
 
     // ==================== Article Operations ====================
@@ -1012,7 +991,9 @@ public class GradientLabsClient {
     /**
      * Sets the daily usage limit for a procedure.
      * <p>
-     * Use this to configure gated procedures to have limited usage per day.
+     * Use this to configure gated procedures to have limited usage per day. To remove the limit,
+     * leave out {@code hasDailyLimit} or send false, and leave out {@code maxDailyConversations}
+     * or send 0. The gated version can keep its own limit.
      * <p>
      * <strong>Note:</strong> Requires a Management API key.
      *
@@ -1312,6 +1293,9 @@ public class GradientLabsClient {
     /**
      * Turns a finished upload into a workspace file.
      * <p>
+     * A file with the {@link FilePurpose#AGENT_MEDIA} purpose must be a PNG, JPEG, GIF or WebP image
+     * and needs a title and a description.
+     * <p>
      * <strong>Note:</strong> Requires a Management API key.
      *
      * @param request the file parameters
@@ -1323,7 +1307,7 @@ public class GradientLabsClient {
     }
 
     /**
-     * Lists the first page of workspace files.
+     * Lists the first page of workspace files, newest first. Files of every purpose are listed.
      * <p>
      * <strong>Note:</strong> Requires a Management API key.
      *
@@ -1344,8 +1328,23 @@ public class GradientLabsClient {
      * @throws GradientLabsException if the request fails
      */
     public FileListResponse listFiles(String cursor) {
+        return listFiles(cursor, null);
+    }
+
+    /**
+     * Lists a page of workspace files with the given purpose.
+     * <p>
+     * <strong>Note:</strong> Requires a Management API key.
+     *
+     * @param cursor  the cursor from a previous page's pagination, or null for the first page
+     * @param purpose lists only the files with this purpose, or null to list every file
+     * @return the page of files
+     * @throws GradientLabsException if the request fails
+     */
+    public FileListResponse listFiles(String cursor, FilePurpose purpose) {
         Map<String, Object> query = new LinkedHashMap<>();
         query.put("cursor", cursor);
+        query.put("purpose", purpose == null ? null : purpose.getValue());
         return httpClient.get("/files", query, FileListResponse.class);
     }
 

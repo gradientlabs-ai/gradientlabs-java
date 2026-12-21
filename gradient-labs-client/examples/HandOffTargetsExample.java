@@ -1,8 +1,6 @@
 import ai.gradientlabs.client.GradientLabsClient;
-import ai.gradientlabs.client.model.Channel;
 import ai.gradientlabs.client.model.HandOffTarget;
 import ai.gradientlabs.client.request.DeleteHandOffTargetRequest;
-import ai.gradientlabs.client.request.SetDefaultHandOffTargetRequest;
 import ai.gradientlabs.client.request.UpsertHandOffTargetRequest;
 
 import java.util.List;
@@ -57,35 +55,8 @@ public class HandOffTargetsExample {
             System.out.println("  - " + target.getId() + ": " + target.getName());
         }
 
-        // Set default hand-off target for chat channel
-        SetDefaultHandOffTargetRequest defaultRequest = SetDefaultHandOffTargetRequest.builder()
-                .id("support-team")
-                .channel(Channel.CHAT)
-                .build();
-
-        client.setDefaultHandOffTarget(defaultRequest);
-        System.out.println("\nSet default hand-off target for CHAT channel to: support-team");
-
-        // Set default hand-off target for email channel
-        SetDefaultHandOffTargetRequest emailDefaultRequest = SetDefaultHandOffTargetRequest.builder()
-                .id("accounts-team")
-                .channel(Channel.EMAIL)
-                .build();
-
-        client.setDefaultHandOffTarget(emailDefaultRequest);
-        System.out.println("Set default hand-off target for EMAIL channel to: accounts-team");
-
-        // Clear default hand-off target for a channel (set to empty string)
-        SetDefaultHandOffTargetRequest clearDefaultRequest = SetDefaultHandOffTargetRequest.builder()
-                .id("")
-                .channel(Channel.CHAT)
-                .build();
-
-        client.setDefaultHandOffTarget(clearDefaultRequest);
-        System.out.println("\nCleared default hand-off target for CHAT channel");
-
         // Delete a hand-off target
-        // Note: This will fail if the target is in use (in a procedure or intent)
+        // Note: This fails if a procedure or an agent's hand-off rules still use the target
         DeleteHandOffTargetRequest deleteRequest = DeleteHandOffTargetRequest.builder()
                 .id("billing-team")
                 .build();

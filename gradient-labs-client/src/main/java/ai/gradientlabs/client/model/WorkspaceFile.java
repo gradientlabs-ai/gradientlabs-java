@@ -3,6 +3,7 @@ package ai.gradientlabs.client.model;
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.time.Instant;
+import java.util.List;
 
 /**
  * A file uploaded to your workspace.
@@ -26,6 +27,15 @@ public class WorkspaceFile {
 
     @JsonProperty("created")
     private Instant created;
+
+    @JsonProperty("purposes")
+    private List<FilePurpose> purposes;
+
+    @JsonProperty("title")
+    private String title;
+
+    @JsonProperty("description")
+    private String description;
 
     /**
      * Default constructor for Jackson.
@@ -85,5 +95,32 @@ public class WorkspaceFile {
      */
     public Instant getCreated() {
         return created;
+    }
+
+    /**
+     * Returns what the file is for. A purpose this client does not know is read as null.
+     *
+     * @return the purposes
+     */
+    public List<FilePurpose> getPurposes() {
+        return purposes;
+    }
+
+    /**
+     * Returns a short name for the file, at most 100 characters. Agent media always has one.
+     *
+     * @return the title
+     */
+    public String getTitle() {
+        return title;
+    }
+
+    /**
+     * Returns what the file shows, at most 500 characters. Agent media always has one.
+     *
+     * @return the description
+     */
+    public String getDescription() {
+        return description;
     }
 }

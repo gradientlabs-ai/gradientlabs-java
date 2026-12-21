@@ -126,9 +126,14 @@ public class Conversation {
     }
 
     /**
-     * Returns the hand-off target the conversation was last handed off to.
+     * Returns the external hand-off target ID.
+     * <p>
+     * For text conversations using hand-off rules, this is the target recorded for the latest
+     * completed hand-off, or a preview using the current conversation and opening hours if no
+     * hand-off has completed. For voice conversations and conversations using intent routing, this
+     * is the target linked to the latest detected intent. Only available for the API integration.
      *
-     * @return the latest handoff target
+     * @return the latest handoff target, or null when there is no target to report
      */
     public String getLatestHandoffTarget() {
         return latestHandoffTarget;

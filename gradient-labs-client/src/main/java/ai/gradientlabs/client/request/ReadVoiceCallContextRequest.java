@@ -32,6 +32,14 @@ public class ReadVoiceCallContextRequest {
         private Builder() {
         }
 
+        /**
+         * Sets the time window, in seconds, to look back for recent call events. Defaults to 60
+         * seconds, which is also used for zero or a negative value. A value from 1 to 4 is
+         * rejected: the shortest window is 5 seconds.
+         *
+         * @param lookbackSeconds the lookback window in seconds
+         * @return this builder
+         */
         public Builder lookbackSeconds(Integer lookbackSeconds) {
             this.lookbackSeconds = lookbackSeconds;
             return this;
