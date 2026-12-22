@@ -1,5 +1,31 @@
 # Changelog
 
+## 3.0.0
+
+Brings the client in line with the public API (contract
+`ce3175b6049bf6e9b9153c6bc773098230cdcbc9be0192c03f77dd6b358c7dba`, recorded in `PUBLIC_API_VERSION`).
+
+### Removed
+
+- `getDefaultHandOffTarget` and `setDefaultHandOffTarget`, with `GetDefaultHandOffTargetRequest`,
+  `SetDefaultHandOffTargetRequest` and `GetDefaultHandOffTargetResponse`. The API no longer has
+  `GET` or `PUT /hand-off-targets/default`, so both calls returned 404.
+
+### Added
+
+- Files: `FilePurpose` (`test_case`, `agent_media`), `purposes`, `title` and `description` on
+  `CreateFileRequest` and `WorkspaceFile`, and `listFiles(String, FilePurpose)` to list only the files
+  with one purpose.
+- `agent.message` webhooks: `AgentMessageEvent.getAttachments()` returns the images the agent sends
+  with the message.
+
+### Changed
+
+- Method docs now say that tool lists and reads include enabled MCP tools, that MCP and interactive
+  tools cannot be updated and MCP tools cannot be deleted, how hand-off target deletion behaves, when
+  customer memory batches return 409, how to remove a procedure's daily limit, and the shortest voice
+  call context lookback window.
+
 ## 2.0.0
 
 Brings the client in line with the public API (contract

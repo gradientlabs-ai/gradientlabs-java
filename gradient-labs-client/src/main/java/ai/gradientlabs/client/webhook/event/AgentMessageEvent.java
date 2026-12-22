@@ -2,6 +2,8 @@ package ai.gradientlabs.client.webhook.event;
 
 import com.fasterxml.jackson.annotation.JsonProperty;
 
+import java.util.List;
+
 /**
  * Event data for an {@code agent.message} webhook.
  * <p>
@@ -29,6 +31,9 @@ public class AgentMessageEvent {
 
     @JsonProperty("last_customer_message_id")
     private String lastCustomerMessageId;
+
+    @JsonProperty("attachments")
+    private List<AgentMessageAttachment> attachments;
 
     /**
      * Default constructor for Jackson.
@@ -97,6 +102,15 @@ public class AgentMessageEvent {
      */
     public String getLastCustomerMessageId() {
         return lastCustomerMessageId;
+    }
+
+    /**
+     * Returns the images the agent sends with the message.
+     *
+     * @return the attachments, or null when the message has none
+     */
+    public List<AgentMessageAttachment> getAttachments() {
+        return attachments;
     }
 
     @Override

@@ -38,6 +38,9 @@ public class AgentMetadata {
     /**
      * Returns the ID of the handoff target that is currently associated
      * with the latest intent.
+     * <p>
+     * Only available for the API integration with intent routing, including voice conversations.
+     * For text conversations using hand-off rules, use {@link Conversation#getLatestHandoffTarget()}.
      *
      * @return the handoff target ID, or null if not available
      */

@@ -7,6 +7,8 @@ import ai.gradientlabs.client.model.Channel;
 import ai.gradientlabs.client.model.Conversation;
 import ai.gradientlabs.client.model.CustomerMemory;
 import ai.gradientlabs.client.model.FileListResponse;
+import ai.gradientlabs.client.model.FilePurpose;
+import ai.gradientlabs.client.model.WorkspaceFile;
 import ai.gradientlabs.client.model.KnowledgeBase;
 import ai.gradientlabs.client.model.MemoryCustomType;
 import ai.gradientlabs.client.model.NoteListResponse;
@@ -24,6 +26,7 @@ import ai.gradientlabs.client.model.Topic;
 import ai.gradientlabs.client.request.AddMessageRequest;
 import ai.gradientlabs.client.request.AssignmentRequest;
 import ai.gradientlabs.client.request.BatchCreateCustomerMemoriesV2Request;
+import ai.gradientlabs.client.request.CreateFileRequest;
 import ai.gradientlabs.client.request.CreateToolRequest;
 import ai.gradientlabs.client.request.UpdateToolRequest;
 import ai.gradientlabs.client.request.CreateTrafficGroupTargetRequest;
@@ -123,6 +126,15 @@ class ClientRequestsTest {
         assertEquals("DELETE", http.lastRequest().method());
         assertEquals("https://api.example.com/hand-off-targets?id=target-1", lastUri());
         assertEquals("", http.lastBody());
+    }
+
+    @Test
+    void listToolsReturnsEnabledMcpTool() {
+        http.respond(200, "{\"tools\":[{\"id\":\"tool_1\",\"name\":\"lookup\",\"description\":\"Look up an order\","
+                + "\"parameters\":[],\"mcp\":{\"server_id\":\"mcpserver_1\",\"external_tool_name\":\"lookup_order\"}}]}");
+        Tool tool = client.listTools().get(0);
+        assertEquals("mcpserver_1", tool.getMcp().getServerId());
+        assertEquals("lookup_order", tool.getMcp().getExternalToolName());
     }
 
     @Test
@@ -274,6 +286,39 @@ class ClientRequestsTest {
         KnowledgeBase kb = client.readKnowledgeBase("kb1");
         assertEquals("https://api.example.com/knowledge-bases/kb1", lastUri());
         assertEquals("g1", kb.getGradientLabsId());
+    }
+
+    @Test
+    void filesCarryPurposesTitlesAndDescriptions() throws Exception {
+        http.respond(200, "{\"files\":[{\"id\":\"f1\",\"purposes\":[\"agent_media\",\"later_purpose\"],"
+                + "\"title\":\"Where to find the Alerts tab\",\"description\":\"The Alerts tab\"}],\"pagination\":{}}");
+        FileListResponse files = client.listFiles("c1", FilePurpose.AGENT_MEDIA);
+        assertEquals("https://api.example.com/files?cursor=c1&purpose=agent_media", lastUri());
+        WorkspaceFile file = files.getFiles().get(0);
+        assertEquals(FilePurpose.AGENT_MEDIA, file.getPurposes().get(0));
+        assertEquals(null, file.getPurposes().get(1));
+        assertEquals("Where to find the Alerts tab", file.getTitle());
+        assertEquals("The Alerts tab", file.getDescription());
+
+        client.listFiles(null, FilePurpose.TEST_CASE);
+        assertEquals("https://api.example.com/files?purpose=test_case", lastUri());
+
+        http.respond(200, "{\"id\":\"f1\",\"purposes\":[\"agent_media\"]}");
+        WorkspaceFile created = client.createFile(CreateFileRequest.builder()
+                .uploadId("u1").fileName("alerts.png")
+                .purposes(List.of(FilePurpose.AGENT_MEDIA))
+                .title("Where to find the Alerts tab").description("The Alerts tab")
+                .build());
+        assertEquals("https://api.example.com/files", lastUri());
+        assertEquals(mapper.readTree("{\"upload_id\":\"u1\",\"file_name\":\"alerts.png\","
+                        + "\"purposes\":[\"agent_media\"],\"title\":\"Where to find the Alerts tab\","
+                        + "\"description\":\"The Alerts tab\"}"),
+                mapper.readTree(http.lastBody()));
+        assertEquals(List.of(FilePurpose.AGENT_MEDIA), created.getPurposes());
+
+        client.createFile(CreateFileRequest.builder().uploadId("u2").fileName("id.png").build());
+        assertEquals(mapper.readTree("{\"upload_id\":\"u2\",\"file_name\":\"id.png\"}"),
+                mapper.readTree(http.lastBody()));
     }
 
     @Test

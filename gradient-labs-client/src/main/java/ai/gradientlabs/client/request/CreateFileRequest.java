@@ -1,7 +1,10 @@
 package ai.gradientlabs.client.request;
 
+import ai.gradientlabs.client.model.FilePurpose;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import com.fasterxml.jackson.annotation.JsonProperty;
+
+import java.util.List;
 
 /**
  * Parameters for turning a finished upload into a workspace file.
@@ -18,10 +21,22 @@ public class CreateFileRequest {
     @JsonProperty("ref")
     private final String ref;
 
+    @JsonProperty("purposes")
+    private final List<FilePurpose> purposes;
+
+    @JsonProperty("title")
+    private final String title;
+
+    @JsonProperty("description")
+    private final String description;
+
     private CreateFileRequest(Builder builder) {
         this.uploadId = builder.uploadId;
         this.fileName = builder.fileName;
         this.ref = builder.ref;
+        this.purposes = builder.purposes;
+        this.title = builder.title;
+        this.description = builder.description;
     }
 
     /**
@@ -61,12 +76,42 @@ public class CreateFileRequest {
     }
 
     /**
+     * Returns what the file is for.
+     *
+     * @return the purposes
+     */
+    public List<FilePurpose> getPurposes() {
+        return purposes;
+    }
+
+    /**
+     * Returns a short name for the image.
+     *
+     * @return the title
+     */
+    public String getTitle() {
+        return title;
+    }
+
+    /**
+     * Returns what the image shows.
+     *
+     * @return the description
+     */
+    public String getDescription() {
+        return description;
+    }
+
+    /**
      * Builder for {@link CreateFileRequest}.
      */
     public static class Builder {
         private String uploadId;
         private String fileName;
         private String ref;
+        private List<FilePurpose> purposes;
+        private String title;
+        private String description;
 
         private Builder() {
         }
@@ -101,6 +146,42 @@ public class CreateFileRequest {
          */
         public Builder ref(String ref) {
             this.ref = ref;
+            return this;
+        }
+
+        /**
+         * Sets what the file is for, each purpose at most once. Leave it out for
+         * {@link FilePurpose#TEST_CASE}.
+         *
+         * @param purposes the purposes
+         * @return this builder
+         */
+        public Builder purposes(List<FilePurpose> purposes) {
+            this.purposes = purposes;
+            return this;
+        }
+
+        /**
+         * Sets a short name for the image, at most 100 characters. Required for
+         * {@link FilePurpose#AGENT_MEDIA}.
+         *
+         * @param title the title
+         * @return this builder
+         */
+        public Builder title(String title) {
+            this.title = title;
+            return this;
+        }
+
+        /**
+         * Sets what the image shows, at most 500 characters. Required for
+         * {@link FilePurpose#AGENT_MEDIA}.
+         *
+         * @param description the description
+         * @return this builder
+         */
+        public Builder description(String description) {
+            this.description = description;
             return this;
         }
 

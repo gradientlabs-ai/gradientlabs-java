@@ -1,8 +1,10 @@
 package ai.gradientlabs.client.webhook;
 
 import ai.gradientlabs.client.exception.InvalidWebhookSignatureException;
+import ai.gradientlabs.client.model.AttachmentType;
 import ai.gradientlabs.client.model.BackOfficeTaskStatus;
 import ai.gradientlabs.client.model.Channel;
+import ai.gradientlabs.client.webhook.event.AgentMessageAttachment;
 import com.fasterxml.jackson.databind.JsonNode;
 import jakarta.servlet.http.HttpServletRequest;
 import org.junit.jupiter.api.Test;
@@ -83,6 +85,17 @@ class WebhookVerifierTest {
         assertEquals("hi", webhook.asAgentMessage().getBody());
         assertEquals(Boolean.TRUE, webhook.asAgentMessage().getIsHolding());
         assertEquals("m1", webhook.asAgentMessage().getLastCustomerMessageId());
+        assertEquals(null, webhook.asAgentMessage().getAttachments());
+    }
+
+    @Test
+    void parsesAgentMessageImages() throws Exception {
+        Webhook webhook = parse(envelope("agent.message", "{\"body\":\"Tap Reset.\",\"conversation\":{\"id\":\"c\"},"
+                + "\"attachments\":[{\"type\":\"image\",\"url\":\"https://files.example.com/reset.png\"}]}"));
+
+        AgentMessageAttachment attachment = webhook.asAgentMessage().getAttachments().get(0);
+        assertEquals(AttachmentType.IMAGE, attachment.getType());
+        assertEquals("https://files.example.com/reset.png", attachment.getUrl());
     }
 
     @Test
